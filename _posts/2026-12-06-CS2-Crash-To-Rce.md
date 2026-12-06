@@ -197,31 +197,6 @@ I kept the evidence separated because several stages can look similar from the o
 
 That table is not meant to make the result sound weaker. It is the reason I can explain exactly where file bytes become a call target without claiming a trace I never captured.
 
-# Part 6 - Writing the report
-
-The report I am preparing for Valve focuses on the actual bug: a source-length check followed by a stack copy that reaches control data. It includes the affected build, the relevant DLLs, the decoder location, the callback call, the Calculator demonstration, and a suggested destination-capacity check.
-
-## 6.1. Build identity
-
-The offsets in this post are module-relative offsets for the tested Windows client. Different game builds can move instructions, so I pinned the binary identity instead of treating those offsets as universal:
-
-| Field | Tested value |
-| --- | --- |
-| Steam app | `730` |
-| Steam build ID | `27045800` |
-| Patch version | `1.42.0.1` |
-| Client version | `2000951` |
-| Source revision | `11288028` |
-| `steam.inf` version date/time | `Nov 30 2026`, `15:35:46` (timezone not recorded) |
-| `meshsystem.dll` SHA-256 | `512CDD932F90E9B629821F32A4BA5E41D02E6A709F238E7E2E0E112B0DFD8E3D` |
-| Bundled `dbghelp.dll` SHA-256 | `13F0C74845318B52B76E6000564B1A99C37DE48422B44AC74D034FA222C65A23` |
-
-## 6.2. What I would fix
-
-The source-length check should stay, but the decoder also needs to compare `stride` with the **actual remaining capacity of the destination at `RSP+0x50`** before the copy. If a 384-byte tail is a legitimate input, the destination needs to be large enough for it; otherwise the decoder should reject that stream. The arithmetic should be checked without integer overflow, and a regression test should cover the matched 480/481-byte pair and verify that neither the callback nor the saved return address changes.
-
-This file remains an **unpublished draft** while I prepare the private report. It now contains precise offsets and an exploit-chain explanation, so `published: false` should remain in the front matter until disclosure is coordinated. A disclosure timeline, patch status, and any CVE can be added when they are confirmed; I am not assuming any of those exist yet.
-
 # Final Thoughts
 
 The hardest part wasn't making CS2 crash. It was refusing to call every crash a win.
@@ -230,4 +205,4 @@ The early heap bug produced a lot of noise: allocator state, normal-conversion w
 
 One byte changed whether that copy happened. From there, the callback trace gave me a concrete path from model bytes to execution control, and the process launch gave me an outcome I could actually show.
 
-Watching Calculator appear was pretty surreal. Now the important part is giving Valve enough detail to reproduce and fix the copy safely. :D
+Watching Calculator appear was pretty surreal. :D
